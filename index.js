@@ -15,5 +15,9 @@
  * limitations under the License.
  */
 
+// Note: For programmatic usage, tool filtering is applied via config.tools
+// The CLI (cli.js) has its own patching mechanism that reads the config file
+// before the server is created.
+
 const { createConnection } = require('playwright/lib/mcp/index');
 module.exports = { createConnection };

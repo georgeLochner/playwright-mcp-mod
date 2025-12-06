@@ -106,3 +106,48 @@ test('support for legacy --vision option', async ({ startClient }) => {
   expect(toolNames).toContain('browser_mouse_click_xy');
   expect(toolNames).toContain('browser_mouse_drag_xy');
 });
+
+test('tools.include config filters to only specified tools', async ({ startClient }) => {
+  const { client } = await startClient({
+    config: {
+      tools: {
+        include: ['browser_navigate', 'browser_snapshot', 'browser_close']
+      }
+    }
+  });
+  const { tools } = await client.listTools();
+  const toolNames = tools.map(t => t.name);
+  expect(toolNames.sort()).toEqual(['browser_close', 'browser_navigate', 'browser_snapshot']);
+});
+
+test('tools.exclude config removes specified tools', async ({ startClient }) => {
+  const { client } = await startClient({
+    config: {
+      tools: {
+        exclude: ['browser_install', 'browser_tabs', 'browser_run_code']
+      }
+    }
+  });
+  const { tools } = await client.listTools();
+  const toolNames = tools.map(t => t.name);
+  expect(toolNames).not.toContain('browser_install');
+  expect(toolNames).not.toContain('browser_tabs');
+  expect(toolNames).not.toContain('browser_run_code');
+  // Should still have other tools
+  expect(toolNames).toContain('browser_navigate');
+  expect(toolNames).toContain('browser_snapshot');
+});
+
+test('tools.include takes precedence over tools.exclude', async ({ startClient }) => {
+  const { client } = await startClient({
+    config: {
+      tools: {
+        include: ['browser_navigate', 'browser_snapshot'],
+        exclude: ['browser_navigate']  // This should be ignored
+      }
+    }
+  });
+  const { tools } = await client.listTools();
+  const toolNames = tools.map(t => t.name);
+  expect(toolNames.sort()).toEqual(['browser_navigate', 'browser_snapshot']);
+});

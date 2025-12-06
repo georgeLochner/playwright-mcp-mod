@@ -188,5 +188,19 @@ export type Config = {
      * When taking snapshots for responses, specifies the mode to use.
      */
     mode?: 'incremental' | 'full' | 'none';
-  }
+  };
+
+  tools?: {
+    /**
+     * Allowlist of tool names to expose. When specified, only these tools will be available.
+     * If both include and exclude are specified, include takes precedence.
+     */
+    include?: string[];
+
+    /**
+     * Blocklist of tool names to hide. When specified, these tools will not be available.
+     * Ignored if include is specified.
+     */
+    exclude?: string[];
+  };
 };

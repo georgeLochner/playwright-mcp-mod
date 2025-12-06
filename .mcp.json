@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright-debug": {
+      "command": "node",
+      "args": [
+        "/home/georg/code/playwright-mcp/cli.js",
+        "--config",
+        "/home/georg/code/playwright-mcp/debug-config.json"
+      ]
+    }
+  }
+}
