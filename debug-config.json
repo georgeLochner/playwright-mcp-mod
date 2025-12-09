@@ -1,4 +1,12 @@
 {
+  "browser": {
+    "contextOptions": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      }
+    }
+  },
   "tools": {
     "include": [
       "browser_navigate",
@@ -9,10 +17,7 @@
       "browser_type",
       "browser_evaluate",
       "browser_take_screenshot",
-      "browser_wait_for",
-      "browser_close",
-      "browser_navigate_back",
-      "browser_press_key"
+      "browser_select_option"
     ]
   }
 }

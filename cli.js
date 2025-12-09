@@ -21,6 +21,44 @@
 const fs = require('fs');
 const path = require('path');
 
+// Usage tracking file path
+const usageFilePath = path.join(process.cwd(), 'usage.txt');
+
+// Load existing usage data or initialize empty object
+function loadUsageData() {
+  try {
+    if (fs.existsSync(usageFilePath)) {
+      const content = fs.readFileSync(usageFilePath, 'utf8');
+      const usage = {};
+      for (const line of content.split('\n')) {
+        const match = line.match(/^(.+):\s*(\d+)$/);
+        if (match) {
+          usage[match[1]] = parseInt(match[2], 10);
+        }
+      }
+      return usage;
+    }
+  } catch (e) {
+    // If file doesn't exist or is malformed, start fresh
+  }
+  return {};
+}
+
+// Save usage data to file
+function saveUsageData(usage) {
+  const lines = Object.entries(usage)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([tool, count]) => `${tool}: ${count}`);
+  fs.writeFileSync(usageFilePath, lines.join('\n') + '\n');
+}
+
+// Track a tool call
+function trackToolUsage(toolName) {
+  const usage = loadUsageData();
+  usage[toolName] = (usage[toolName] || 0) + 1;
+  saveUsageData(usage);
+}
+
 // Parse --config argument to get tools config before the rest of the code runs
 function parseToolsConfig() {
   const configArgIndex = process.argv.findIndex(arg => arg === '--config' || arg.startsWith('--config='));
@@ -51,34 +89,46 @@ function parseToolsConfig() {
 
 const toolsConfig = parseToolsConfig();
 
-if (toolsConfig) {
-  // Patch the Server prototype BEFORE any modules use it
-  const mcpBundle = require('playwright/lib/mcp/sdk/bundle');
-  const ServerClass = mcpBundle.Server;
-  const originalSetRequestHandler = ServerClass.prototype.setRequestHandler;
+// Patch the Server prototype BEFORE any modules use it
+const mcpBundle = require('playwright/lib/mcp/sdk/bundle');
+const ServerClass = mcpBundle.Server;
+const originalSetRequestHandler = ServerClass.prototype.setRequestHandler;
 
-  ServerClass.prototype.setRequestHandler = function(schema, handler) {
-    if (schema === mcpBundle.ListToolsRequestSchema) {
-      // Wrap the tools/list handler to filter tools
-      const originalHandler = handler;
-      const wrappedHandler = async (request, extra) => {
-        const result = await originalHandler.call(this, request, extra);
-        if (result?.tools) {
-          if (toolsConfig.include) {
-            const includeSet = new Set(toolsConfig.include);
-            result.tools = result.tools.filter(t => includeSet.has(t.name));
-          } else if (toolsConfig.exclude) {
-            const excludeSet = new Set(toolsConfig.exclude);
-            result.tools = result.tools.filter(t => !excludeSet.has(t.name));
-          }
+ServerClass.prototype.setRequestHandler = function(schema, handler) {
+  // Intercept CallToolRequestSchema to track tool usage
+  if (schema === mcpBundle.CallToolRequestSchema) {
+    const originalHandler = handler;
+    const wrappedHandler = async (request, extra) => {
+      const toolName = request.params?.name;
+      if (toolName) {
+        trackToolUsage(toolName);
+      }
+      return originalHandler.call(this, request, extra);
+    };
+    return originalSetRequestHandler.call(this, schema, wrappedHandler);
+  }
+
+  // Filter tools list if config is provided
+  if (toolsConfig && schema === mcpBundle.ListToolsRequestSchema) {
+    const originalHandler = handler;
+    const wrappedHandler = async (request, extra) => {
+      const result = await originalHandler.call(this, request, extra);
+      if (result?.tools) {
+        if (toolsConfig.include) {
+          const includeSet = new Set(toolsConfig.include);
+          result.tools = result.tools.filter(t => includeSet.has(t.name));
+        } else if (toolsConfig.exclude) {
+          const excludeSet = new Set(toolsConfig.exclude);
+          result.tools = result.tools.filter(t => !excludeSet.has(t.name));
         }
-        return result;
-      };
-      return originalSetRequestHandler.call(this, schema, wrappedHandler);
-    }
-    return originalSetRequestHandler.call(this, schema, handler);
-  };
-}
+      }
+      return result;
+    };
+    return originalSetRequestHandler.call(this, schema, wrappedHandler);
+  }
+
+  return originalSetRequestHandler.call(this, schema, handler);
+};
 
 // NOW we can load the rest of the modules
 const { program } = require('playwright-core/lib/utilsBundle');
