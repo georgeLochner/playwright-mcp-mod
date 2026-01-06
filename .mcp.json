@@ -1,12 +1,8 @@
 {
   "mcpServers": {
-    "playwright-debug": {
-      "command": "node",
-      "args": [
-        "/home/georg/code/tools/playwright-mcp/cli.js",
-        "--config",
-        "/home/georg/code/tools/playwright-mcp/debug-config.json"
-      ]
+    "playwright": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
     }
   }
 }

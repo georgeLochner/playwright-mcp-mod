@@ -28,6 +28,12 @@ npm run dtest
 
 # Lint/update README (generates tool docs from code)
 npm run lint
+
+# Copy config.d.ts from upstream Playwright repo
+npm run copy-config
+
+# Roll (copy-config + lint)
+npm run roll
 ```
 
 ## Architecture
@@ -35,7 +41,7 @@ npm run lint
 This is a thin wrapper package around the MCP implementation in the main Playwright repository. The core MCP logic lives in `playwright/lib/mcp/` - this package just re-exports it.
 
 **Entry points:**
-- `cli.js` - CLI entry point using `playwright-core/lib/utilsBundle` for command parsing and `playwright/lib/mcp/program` for MCP-specific commands
+- `cli.js` - CLI entry point that patches MCP Server before loading Playwright modules. Adds usage tracking (writes to `usage.txt`) and tool filtering via config file. Uses `playwright-core/lib/utilsBundle` for command parsing and `playwright/lib/mcp/program` for MCP commands.
 - `index.js` - Library entry point, exports `createConnection` from `playwright/lib/mcp/index`
 - `config.d.ts` - TypeScript configuration types (copied from main Playwright repo via `npm run copy-config`)
 
@@ -54,3 +60,9 @@ This is a thin wrapper package around the MCP implementation in the main Playwri
 - Response parsing uses section-based format (sections start with `### `)
 - The `mcpBrowser` option controls which browser to test against
 - Set `PWMCP_DEBUG=1` to see MCP server stderr in test output
+
+## Local Modifications
+
+This fork adds features on top of upstream:
+- **Usage tracking**: `cli.js` intercepts `CallToolRequestSchema` to count tool invocations, persisted to `usage.txt`
+- **Tool filtering**: Config file can specify `tools.include` (allowlist) or `tools.exclude` (blocklist) to filter available tools

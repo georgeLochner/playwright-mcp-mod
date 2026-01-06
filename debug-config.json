@@ -16,7 +16,6 @@
       "browser_click",
       "browser_type",
       "browser_evaluate",
-      "browser_take_screenshot",
       "browser_select_option"
     ]
   }

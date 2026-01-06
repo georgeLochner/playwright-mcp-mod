@@ -1,0 +1,9 @@
+browser_click: 298
+browser_console_messages: 89
+browser_evaluate: 139
+browser_navigate: 171
+browser_network_requests: 10
+browser_select_option: 24
+browser_snapshot: 175
+browser_take_screenshot: 211
+browser_type: 117
